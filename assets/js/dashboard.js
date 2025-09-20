@@ -6,10 +6,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const borrowed = parseInt(canvas.getAttribute('data-borrowed')) || 0;
         const maintenance = parseInt(canvas.getAttribute('data-maintenance')) || 0;
         const critical = 0; // Exclude critical data for borrower interface
-     
+
         canvas.width = 300;
         canvas.height = 300;
-   
         canvas.style.width = '350px';
         canvas.style.height = '350px';
         canvas.style.margin = '0 auto'; 
