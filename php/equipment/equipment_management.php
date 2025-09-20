@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../db_connection.php';
 require_once '../classes/Equipment/Equipment.php';
 
@@ -8,9 +9,10 @@ if (!isLoggedIn() || !isAdmin()) {
     exit();
 }
 
-$errors = [];
-$success_message = '';
+$errors = []; 
+$success_message = ''; 
 
+// Initialize default equipment data for the form.
 $equipment_data = [
     'name' => '',
     'description' => '',
@@ -23,13 +25,14 @@ $equipment_data = [
     'notes' => null
 ];
 
+// Fetch all categories for the dropdown menu.
 $sql_categories = "SELECT * FROM categories ORDER BY name ASC";
 $categories_result = $conn->query($sql_categories);
 
+// Handle equipment creation request via POST method.
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    error_log('POST data: ' . print_r($_POST, true));
-    error_log('Acquisition date received: ' . $_POST['acquisition_date']);
 
+    // Sanitize and prepare equipment data from the form.
     $equipment_data = [
         'name' => sanitize($_POST['name']),
         'description' => sanitize($_POST['description']),
@@ -42,6 +45,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         'notes' => sanitize($_POST['notes'] ?? '')
     ];
 
+    // Validate the acquisition date format.
     if (!empty($equipment_data['acquisition_date'])) {
         $date_parts = explode('-', $equipment_data['acquisition_date']);
         if (count($date_parts) !== 3 || !checkdate((int)$date_parts[1], (int)$date_parts[2], (int)$date_parts[0])) {
@@ -49,12 +53,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
     
+    // Create the equipment if there are no validation errors.
     if (empty($errors)) {
         $equipment = new Equipment($conn);
         $result = $equipment->create($equipment_data);
         
         if ($result['success']) {
             $success_message = $result['message'];
+            // Reset the form data after successful creation.
             $equipment_data = [
                 'name' => '',
                 'description' => '',
@@ -72,6 +78,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 }
 
+// Extract equipment data into variables for use in the form.
 extract($equipment_data);
 
 include '../../pages/equipment/equipment_management.html';

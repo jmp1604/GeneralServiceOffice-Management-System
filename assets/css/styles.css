@@ -795,8 +795,8 @@ a:hover {
 }
 
 .status-badge.status-pending {
-  background-color: rgba(243, 156, 18, 0.15);
-  color: #d35400;
+  background-color: rgba(241, 196, 15, 0.15);
+  color: #d68910;
 }
 
 .status-badge.status-approved {
@@ -807,6 +807,12 @@ a:hover {
 .status-badge.status-denied {
   background-color: rgba(231, 76, 60, 0.15);
   color: #c0392b;
+}
+
+.status-badge.status-pending-review {
+  background-color: rgba(241, 196, 15, 0.15);
+  color: #d68910;
+  font-weight: 600;
 }
 
 /* Buttons */
@@ -1870,4 +1876,4 @@ textarea:focus {
   .data-table.table{
     display:block
   }
-}
+} 

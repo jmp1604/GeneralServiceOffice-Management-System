@@ -1,7 +1,7 @@
 <?php
 
 class UserManager {
- 
+    // Retrieves all users from the database, applying optional filters for role, status, and search terms
     public static function getAll($conn, $filters = []) {
         $where_clauses = [];
         $params = [];
@@ -63,6 +63,7 @@ class UserManager {
         return $users;
     }
 
+    // Updates the status of borrowings to 'overdue' if their due date has passed
     public static function updateOverdueStatus($conn) {
         $sql = "UPDATE borrowings 
                 SET status = 'overdue', updated_at = NOW() 

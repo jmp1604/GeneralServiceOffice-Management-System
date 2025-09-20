@@ -1,4 +1,7 @@
 <?php
+// This file serves as the entry point of the application.
+// It checks the user's session to determine their role and redirects them to the appropriate dashboard or login page.
+
 session_start();
 
 if (isset($_SESSION['user_id'])) {

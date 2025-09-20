@@ -3,6 +3,14 @@
 require_once __DIR__ . '/../db_connection.php'; 
 require_once __DIR__ . '/notifications.php';
 
+/**
+ * Checks the status of a single equipment item and updates its status in the database.
+ * If the equipment is in a critical state, sends a notification.
+ * 
+ * @param mysqli $conn Database connection object.
+ * @param int $equipment_id The ID of the equipment to check.
+ * @return array|bool Returns equipment details if critical, true if status is updated, or false on failure.
+ */
 function checkSingleEquipmentStatus($conn, $equipment_id) {
     if (!$conn) {
         error_log("Database connection is null in checkSingleEquipmentStatus");
@@ -93,6 +101,15 @@ function checkSingleEquipmentStatus($conn, $equipment_id) {
     return true;
 }
 
+/**
+ * Determines the base status of equipment based on its quantities.
+ * 
+ * @param int $total_quantity Total quantity of the equipment.
+ * @param int $borrowed_count Number of borrowed units.
+ * @param int $maintenance_count Number of units under maintenance.
+ * @param int $available_quantity Number of available units.
+ * @return string The base status of the equipment.
+ */
 function determineBaseStatus($total_quantity, $borrowed_count, $maintenance_count, $available_quantity) {
     if ($maintenance_count >= $total_quantity) {
         return 'maintenance';
@@ -123,6 +140,13 @@ function determineBaseStatus($total_quantity, $borrowed_count, $maintenance_coun
     return 'available';
 }
 
+/**
+ * Checks if the equipment is at a critical level based on its available quantity.
+ * 
+ * @param int $total_quantity Total quantity of the equipment.
+ * @param int $available_quantity Number of available units.
+ * @return bool True if the equipment is at a critical level, false otherwise.
+ */
 function isCriticalLevel($total_quantity, $available_quantity) {
     if ($total_quantity == 1) {
         return $available_quantity === 0;
@@ -132,6 +156,16 @@ function isCriticalLevel($total_quantity, $available_quantity) {
     }
 }
 
+/**
+ * Generates a reason for why the equipment is in a critical state.
+ * 
+ * @param string $baseStatus The base status of the equipment.
+ * @param int $available_quantity Number of available units.
+ * @param int $total_quantity Total quantity of the equipment.
+ * @param int $borrowed_count Number of borrowed units.
+ * @param int $maintenance_count Number of units under maintenance.
+ * @return string A detailed reason for the critical state.
+ */
 function generateCriticalReason($baseStatus, $available_quantity, $total_quantity, $borrowed_count, $maintenance_count) {
     $reasons = [];
     
@@ -168,6 +202,13 @@ function generateCriticalReason($baseStatus, $available_quantity, $total_quantit
     return implode(", ", $reasons);
 }
 
+/**
+ * Checks the quantity levels of all equipment and updates their statuses.
+ * Sends notifications for equipment in critical states.
+ * 
+ * @param mysqli $conn Database connection object.
+ * @return array List of critical equipment details.
+ */
 function checkEquipmentQuantityLevels($conn) {
     if (!$conn) {
         error_log("Database connection is null in checkEquipmentQuantityLevels");
@@ -288,7 +329,13 @@ function checkEquipmentQuantityLevels($conn) {
     return $criticalEquipment;
 }
 
-// email notification function 
+/**
+ * Sends email notifications for equipment in critical or maintenance states.
+ * 
+ * @param array $criticalEquipment List of equipment in critical state.
+ * @param array $maintenanceEquipment List of equipment under maintenance.
+ * @param mysqli $conn Database connection object.
+ */
 function sendCriticalQuantityNotification($criticalEquipment, $maintenanceEquipment, $conn) {
     $emailHeader = "
         <div style='font-family: Arial, sans-serif; max-width: 600px; margin: auto;'>

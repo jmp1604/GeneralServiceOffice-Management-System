@@ -1,4 +1,8 @@
 <?php
+// This file defines the `EquipmentBase` class, which serves as the foundational layer for managing equipment data.
+// It provides methods to load, set, and retrieve equipment details, as well as format and display equipment-related information.
+// The class interacts directly with the database to handle equipment records.
+
 namespace Equipment;
 
 class EquipmentBase {

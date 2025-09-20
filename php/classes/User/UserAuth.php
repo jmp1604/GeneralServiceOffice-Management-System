@@ -1,10 +1,11 @@
 <?php
+// This file defines the `UserAuth` class, which handles user authentication and role-based access control.
+// It provides methods to verify passwords, check user roles, and validate email uniqueness.
 
 class UserAuth {
     protected $conn;
     protected $password;
     protected $role;
- 
     public function __construct($conn, $password, $role) {
         $this->conn = $conn;
         $this->password = $password;
@@ -13,8 +14,7 @@ class UserAuth {
 
     public function verifyPassword($password) {
         return password_verify($password, $this->password);
-    }
-  
+    } 
     public function isAdmin() {
         return $this->role === 'admin';
     }

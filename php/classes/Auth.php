@@ -1,4 +1,7 @@
 <?php
+// This file defines the `Auth` class, which handles user authentication and access control.
+// It provides methods for login, logout, and role-based access checks.
+
 class Auth {
     public static function isLoggedIn() {
         return isset($_SESSION['user_id']);
@@ -7,7 +10,7 @@ class Auth {
     public static function isAdmin() {
         return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
     }
- 
+    
     public static function authenticate($email, $password, $conn) {
         $email = $conn->real_escape_string($email);
         
@@ -55,4 +58,4 @@ class Auth {
         return true;
     }
 }
-?>  
+?>

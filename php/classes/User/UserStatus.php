@@ -1,4 +1,6 @@
 <?php
+// This file defines the `UserStatus` class, which manages the status of users in the system.
+// It provides methods to activate, deactivate, archive, restore, and delete users, as well as check their current status.
 
 class UserStatus {
     protected $conn;

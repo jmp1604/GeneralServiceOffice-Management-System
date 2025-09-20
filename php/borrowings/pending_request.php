@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../db_connection.php';
 require_once '../helpers.php'; 
 require_once '../classes/borrowing/Borrowing.php';
@@ -12,14 +13,18 @@ if (!isLoggedIn() || !isAdmin()) {
     exit();
 }
 
-
+// This handles approval of borrowing requests.
 if (isset($_POST['approve_request'])) {
     $borrowing_id = (int)$_POST['borrowing_id'];
-    $borrowing = new Borrowing($conn);      if ($borrowing->load($borrowing_id)) {
+    $borrowing = new Borrowing($conn);
+
+    if ($borrowing->load($borrowing_id)) {
         $borrowerInfo = new UserBase($conn);
         $borrowerInfo->load($borrowing->getUserId());
         $recipientEmail = $borrowerInfo->getEmail();
         $name = $borrowerInfo->getFullName();
+
+        // Fetch the equipment details associated with the borrowing.
         $sql = "SELECT e.name FROM equipment e 
                 INNER JOIN borrowings b ON e.equipment_id = b.equipment_id 
                 WHERE b.borrowing_id = ?";
@@ -30,9 +35,12 @@ if (isset($_POST['approve_request'])) {
         $row = $equipment_result->fetch_assoc();
         $equipment_list = $row ? htmlspecialchars($row['name']) : 'Unknown Equipment';
 
-        $result = $borrowing->approve($_SESSION['user_id'], 'Approved by administrator');            
+        // Approve the borrowing request.
+        $result = $borrowing->approve($_SESSION['user_id'], 'Approved by administrator');
         if ($result['success']) {
-                $_SESSION['success'] = "Borrowing request approved successfully.";            
+            $_SESSION['success'] = "Borrowing request approved successfully.";
+
+            // Prepare email content for approval notification.
             $emailBody = "
             <div style='font-family: Arial, sans-serif; max-width: 600px; margin: auto;'>
                 <div style='background: #27ae60; color: #fff; padding: 16px 24px; border-radius: 8px 8px 0 0; text-align: center;'>
@@ -65,6 +73,7 @@ if (isset($_POST['approve_request'])) {
                 "Due Date: " . date('F d, Y h:i A', strtotime($borrowing->getDueDate())) . "\n\n" .
                 "Next Steps: Please visit the General Service Office at your soonest convenience to collect/claim your requested equipment.";
             
+            // Send email notification and log the action.
             pushNotif("Email Sent", "An Email has been sent to notify " . $name . " of their request status at " . $recipientEmail);
             sendEmail($recipientEmail, $name, "Borrow Request: Approved", $emailBody, $emailBodyAlt);
         } else {
@@ -73,34 +82,30 @@ if (isset($_POST['approve_request'])) {
     } else {
         $_SESSION['error'] = "Borrowing record not found.";
     }
-    
+
     header("Location: pending_request.php");
     exit();
 }
 
+// Handle denial of borrowing requests.
 if (isset($_POST['deny_request'])) {
     $borrowing_id = (int)$_POST['borrowing_id'];
     $denial_reason = sanitize($_POST['denial_reason']);
-    $borrowing = new Borrowing($conn);    
+    $borrowing = new Borrowing($conn);
+
+    // Load the borrowing record by ID.
     if ($borrowing->load($borrowing_id)) {
         $borrowerInfo = new UserBase($conn);
         $borrowerInfo->load($borrowing->getUserId());
         $recipientEmail = $borrowerInfo->getEmail();
         $name = $borrowerInfo->getFullName();
 
+        // Deny the borrowing request.
         $result = $borrowing->deny($_SESSION['user_id'], $denial_reason);
-        
         if ($result['success']) {
-            $_SESSION['success'] = "Borrowing request denied.";            $sql = "SELECT e.name FROM equipment e 
-                    INNER JOIN borrowings b ON e.equipment_id = b.equipment_id 
-                    WHERE b.borrowing_id = ?";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("i", $borrowing_id);
-            $stmt->execute();
-            $equipment_result = $stmt->get_result();
-            $row = $equipment_result->fetch_assoc();
-            $equipment_list = $row ? htmlspecialchars($row['name']) : 'Unknown Equipment';
+            $_SESSION['success'] = "Borrowing request denied.";
 
+            // Prepare email content for denial notification.
             $emailBody = "
             <div style='font-family: Arial, sans-serif; max-width: 600px; margin: auto;'>
                 <div style='background: #e74c3c; color: #fff; padding: 16px 24px; border-radius: 8px 8px 0 0; text-align: center;'>
@@ -124,6 +129,7 @@ if (isset($_POST['deny_request'])) {
                 "The equipment you requested to borrow has been denied.\n" .
                 "Reason: " . $denial_reason;
             
+            // Send email notification and log the action.
             pushNotif("Email Sent", "An Email has been sent to notify " . $name . " of their request status at " . $recipientEmail);
             sendEmail($recipientEmail, $name, "Borrow Request: Denied", $emailBody, $emailBodyAlt);
         } else {
@@ -132,11 +138,14 @@ if (isset($_POST['deny_request'])) {
     } else {
         $_SESSION['error'] = "Borrowing record not found.";
     }
-    
+
+    // Redirect back to the pending requests page.
     header("Location: pending_request.php");
     exit();
 }
 
+// Fetch all pending borrowing requests.
 $pending_requests = Borrowing::getPendingRequests($conn);
+
 include '../../pages/borrowings/pending_request.html';
 ?>

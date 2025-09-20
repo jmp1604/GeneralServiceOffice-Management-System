@@ -5,12 +5,13 @@ class EquipmentStatus {
     protected $conn;
     protected $base;
     
+    // Constructor to initialize the database connection and base equipment object
     public function __construct($conn, $base) {
         $this->conn = $conn;
         $this->base = $base;
     }
-    
 
+    // Updates the status of the equipment, ensuring it adheres to allowed statuses and borrowing constraints
     public function updateStatus($new_status) {
     $allowed_statuses = ['available', 'maintenance', 'retired', 'denied', 'partially_maintenance'];
     
@@ -55,6 +56,7 @@ class EquipmentStatus {
     }
 }
 
+    // Updates the quantity of the equipment, ensuring it does not fall below the borrowed count
     public function updateQuantity($new_quantity) {
         if (!is_numeric($new_quantity) || $new_quantity < 0) {
             return ['success' => false, 'message' => 'Quantity cannot be negative.'];
@@ -92,6 +94,7 @@ class EquipmentStatus {
         }
     }
 
+    // Retrieves all equipment records from the database, applying optional filters for status, category, and search terms
 public static function getAll($conn, $filters = []) {
     $equipment = [];
     $where_clauses = ["1=1"]; 

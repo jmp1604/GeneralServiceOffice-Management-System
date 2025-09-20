@@ -5,11 +5,13 @@ class EquipmentBorrowing {
     protected $conn;
     protected $base;
     
+    // Constructor to initialize the database connection and base equipment object
     public function __construct($conn, $base) {
         $this->conn = $conn;
         $this->base = $base;
     }
 
+    // Checks if the equipment is fully borrowed (all units are borrowed)
     public function isFullyBorrowed() {
         $borrowed_count = $this->getBorrowedCount();
         $total_quantity = $this->base->getQuantity();
@@ -17,6 +19,7 @@ class EquipmentBorrowing {
         return $borrowed_count > 0 && $borrowed_count >= $total_quantity;
     }
 
+    // Checks if the equipment is currently borrowed by any user
     public function isBorrowed() {
         $sql = "SELECT COUNT(*) as count FROM borrowings 
                 WHERE equipment_id = ? AND status = 'active'";
@@ -35,6 +38,7 @@ class EquipmentBorrowing {
         return $result->fetch_assoc()['count'] > 0;
     }
 
+    // Retrieves the count of currently borrowed units of the equipment
     public function getBorrowedCount() {
         $sql = "SELECT COUNT(*) as count FROM borrowings 
                 WHERE equipment_id = ? AND status = 'active'";
@@ -53,6 +57,7 @@ class EquipmentBorrowing {
         return (int)$result->fetch_assoc()['count'];
     }
 
+    // Calculates and returns the count of available units of the equipment
     public function getAvailableCount() {
         $total = $this->base->getQuantity();
         
@@ -81,6 +86,7 @@ class EquipmentBorrowing {
         return max(0, $total - $borrowed - $maintenance_count);
     }
 
+    // Retrieves the borrowing history of the equipment, limited by the specified number of records
     public function getBorrowingHistory($limit = 10) {
         $sql = "SELECT b.*, 
             u.first_name, 
@@ -112,6 +118,7 @@ class EquipmentBorrowing {
         return $history;
     }
 
+    // Retrieves a list of current borrowers of the equipment
     public function getCurrentBorrowers() {
         $sql = "SELECT b.*, 
             CONCAT(u.first_name, ' ', u.last_name) as borrower_name,
@@ -140,11 +147,13 @@ class EquipmentBorrowing {
         return $borrowers;
     }
     
+    // Retrieves the first current borrower of the equipment, if any
     public function getCurrentBorrower() {
         $borrowers = $this->getCurrentBorrowers();
         return !empty($borrowers) ? $borrowers[0] : null;
     }
 
+    // Updates the available quantity of the equipment in the database
     public function updateAvailableQuantity() {
         $borrowed_count = $this->getBorrowedCount();
         $total_quantity = $this->base->getQuantity();

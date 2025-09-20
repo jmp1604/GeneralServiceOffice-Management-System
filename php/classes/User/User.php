@@ -9,12 +9,14 @@ class User extends UserBase {
     private $userAuth;
     private $userStatus;
 
+    // Constructor to initialize the database connection and user components
     public function __construct($conn) {
         parent::__construct($conn);
         $this->userAuth = null;
         $this->userStatus = null;
     }
     
+    // Loads user data by ID and initializes associated components
     public function load($user_id) {
         $result = parent::load($user_id);
         
@@ -25,6 +27,7 @@ class User extends UserBase {
         return $result;
     }
 
+    // Sets user data and reinitializes associated components
     public function setData($data) {
         parent::setData($data);
         $this->initializeComponents();
@@ -35,6 +38,7 @@ class User extends UserBase {
         $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
     }
 
+    // Creates a new user record in the database after validating input data
     public function create($data) {
         $errors = UserValidator::validateData($data);
         if (!empty($errors)) {
@@ -91,6 +95,7 @@ class User extends UserBase {
         }
     }
 
+    // Updates an existing user record in the database with new data
     public function update($data) {
         $errors = UserValidator::validateData($data, false);
         if (!empty($errors)) {
@@ -188,6 +193,7 @@ class User extends UserBase {
         }
     }
 
+    // Checks if an email address already exists in the database, excluding the current user if specified
     public function emailExists($email, $current_user_id = null) {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
@@ -195,6 +201,7 @@ class User extends UserBase {
         return $this->userAuth->emailExists($email, $current_user_id);
     }
 
+    // Sets the status of the user (e.g., active, inactive, archived)
     public function setStatus($status) {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -209,6 +216,7 @@ class User extends UserBase {
         return $result;
     }
     
+    // Activates the user account
     public function activate() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -223,6 +231,7 @@ class User extends UserBase {
         return $result;
     }
  
+    // Deactivates the user account
     public function deactivate() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -237,6 +246,7 @@ class User extends UserBase {
         return $result; 
     }
 
+    // Archives the user account
     public function archive() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -251,6 +261,7 @@ class User extends UserBase {
         return $result;
     }
 
+    // Deletes the user account
     public function delete() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -259,6 +270,7 @@ class User extends UserBase {
         return $this->userStatus->delete();
     }
 
+    // Verifies the user's password
     public function verifyPassword($password) {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
@@ -267,6 +279,7 @@ class User extends UserBase {
         return $this->userAuth->verifyPassword($password);
     }
 
+    // Checks if the user has an admin role
     public function isAdmin() {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
@@ -275,6 +288,7 @@ class User extends UserBase {
         return $this->userAuth->isAdmin();
     }
 
+    // Checks if the user has a faculty role
     public function isFaculty() {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
@@ -283,14 +297,15 @@ class User extends UserBase {
         return $this->userAuth->isFaculty();
     }
 
+    // Checks if the user has a student role
     public function isStudent() {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
         }
         
         return $this->userAuth->isStudent();
-    }
- 
+    } 
+    // Checks if the user has a staff role
     public function isStaff() {
         if (!$this->userAuth) {
             $this->userAuth = new UserAuth($this->conn, $this->password, $this->role);
@@ -299,6 +314,7 @@ class User extends UserBase {
         return $this->userAuth->isStaff();
     }
     
+    // Checks if the user is active
     public function isActive() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -306,7 +322,7 @@ class User extends UserBase {
         
         return $this->userStatus->isActive();
     }
-  
+    // Checks if the user is inactive
     public function isInactive() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -315,6 +331,7 @@ class User extends UserBase {
         return $this->userStatus->isInactive();
     }
 
+    // Checks if the user is archived
     public function isArchived() {
         if (!$this->userStatus) {
             $this->userStatus = new UserStatus($this->conn, $this->user_id, $this->status, $this->status_changed_at);
@@ -323,10 +340,12 @@ class User extends UserBase {
         return $this->userStatus->isArchived();
     }
     
+    // Retrieves all users from the database, applying optional filters
     public static function getAll($conn, $filters = []) {
         return UserManager::getAll($conn, $filters);
     }
     
+    // Updates the overdue status of users
     public static function updateOverdueStatus($conn) {
         return UserManager::updateOverdueStatus($conn);
     }

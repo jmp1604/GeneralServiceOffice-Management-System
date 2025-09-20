@@ -1,4 +1,6 @@
 <?php
+// This file defines the `UserBase` class, which serves as the foundational layer for managing user data.
+// It provides methods to load, set, and retrieve user details, as well as access user attributes like role, status, and contact information.
 
 class UserBase {
     protected $conn;

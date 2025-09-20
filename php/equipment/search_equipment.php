@@ -1,6 +1,9 @@
 <?php
-
+// This script handles AJAX-based equipment search functionality.
+// It validates the user's session, processes the search query, and retrieves matching equipment records from the database.
+// The results are returned as a JSON response, including additional metadata for admin users.
 session_start();
+
 require_once '../db_connection.php';
 require_once '../classes/Equipment/Equipment.php';
 

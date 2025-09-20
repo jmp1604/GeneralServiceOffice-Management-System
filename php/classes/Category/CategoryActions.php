@@ -2,6 +2,7 @@
 require_once 'CategoryData.php';
 
 class CategoryActions extends CategoryData {
+    // Creates a new category with the given name and description, and stores it in the database
     public function create($name, $description = '') {
         if (empty($name)) {
             return ['success' => false, 'message' => 'Category name is required.'];
@@ -28,6 +29,7 @@ class CategoryActions extends CategoryData {
         }
     }
 
+    // Updates the current category's name and description in the database
     public function update($name, $description = '') {
         if (empty($name)) {
             return ['success' => false, 'message' => 'Category name is required.'];
@@ -55,6 +57,7 @@ class CategoryActions extends CategoryData {
         }
     }
     
+    // Deletes the current category from the database, ensuring it has no associated equipment
     public function delete() {
         if ($this->hasEquipment()) {
             return ['success' => false, 'message' => 'Cannot delete category that contains equipment. Please reassign or delete the equipment first.'];

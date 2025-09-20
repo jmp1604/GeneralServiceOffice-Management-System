@@ -1,4 +1,6 @@
 <?php
+// This file defines the `CategoryBase` class, which serves as the foundational layer for managing category data.
+// It provides methods to set and retrieve category attributes such as ID, name, description, and creation date.
 
 class CategoryBase {
     protected $conn;

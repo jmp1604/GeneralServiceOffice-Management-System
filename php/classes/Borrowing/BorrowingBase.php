@@ -1,5 +1,4 @@
 <?php
-
 class BorrowingBase {
     protected $conn;
     protected $borrowing_id;
@@ -26,6 +25,7 @@ class BorrowingBase {
         $this->conn = $conn;
     }
     
+    // Loads borrowing details from the database using the borrowing ID and populates the object's properties.
     public function load($borrowing_id) {
         $sql = "SELECT * FROM borrowings WHERE borrowing_id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -42,6 +42,7 @@ class BorrowingBase {
         return true;
     }
     
+    // Sets the object's properties using the provided associative array of data.
     public function setData($data) {
         $this->borrowing_id = $data['borrowing_id'] ?? null;
         $this->equipment_id = $data['equipment_id'] ?? null;
@@ -140,6 +141,8 @@ class BorrowingBase {
         return $this->updated_at;
     }
     
+    // Checks if the borrowing is overdue based on the due date and current date.
+    // Returns true if overdue, otherwise false.
     public function isOverdue() {
         if ($this->status === 'active' && $this->due_date) {
             $due_datetime = new DateTime($this->due_date);
@@ -149,6 +152,8 @@ class BorrowingBase {
         return false;
     }
         
+    // Checks the availability of equipment by its ID, ensuring it is not under maintenance or retired.
+    // Returns true if available, otherwise false.
     protected function checkEquipmentAvailability($equipment_id) {
         $sql = "SELECT available_quantity, status FROM equipment WHERE equipment_id = ?";
         $stmt = $this->conn->prepare($sql);

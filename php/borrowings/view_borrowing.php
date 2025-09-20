@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../db_connection.php';
 require_once '../helpers.php';
 require_once '../classes/borrowing/Borrowing.php';
@@ -11,13 +12,14 @@ if (!isLoggedIn()) {
     exit();
 }
 
+// Validate the borrowing ID parameter.
 if (!isset($_GET['id']) || empty($_GET['id'])) {
     header("Location: my_borrowings.php");
     exit();
 }
-
 $borrowing_id = (int)$_GET['id'];
 
+// Load the borrowing record.
 $borrowing = new Borrowing($conn);
 if (!$borrowing->load($borrowing_id)) {
     $_SESSION['error'] = "Borrowing record not found.";
@@ -25,25 +27,31 @@ if (!$borrowing->load($borrowing_id)) {
     exit();
 }
 
+// Load additional borrowing data.
 $borrowingData = new BorrowingData($conn);
 $borrowingData->load($borrowing_id);
 
+// Get borrower and equipment details.
 $borrower = $borrowingData->getBorrowerDetails();
 $equipment = $borrowingData->getEquipmentDetails();
 
+// Ensure the user has permission to view the borrowing record.
 if ($borrower['user_id'] != $_SESSION['user_id'] && !isAdmin()) {
     $_SESSION['error'] = "You don't have permission to view this borrowing record.";
     header("Location: my_borrowings.php");
     exit();
 }
 
+// Determine the borrowing status and whether it is overdue.
 $is_overdue = $borrowing->isOverdue();
 $status_class = $is_overdue ? 'overdue' : $borrowing->getStatus();
 
+// Initialize variables for admin and return details.
 $admin_approved = null;
 $admin_issued = null;
 $returned_by = null;
 
+// Load details of the admin who approved the borrowing.
 if ($borrowing->getApprovedBy()) {
     $approvedByUser = new User($conn);
     if ($approvedByUser->load($borrowing->getApprovedBy())) {
@@ -54,6 +62,7 @@ if ($borrowing->getApprovedBy()) {
     }
 }
 
+// Load details of the admin who issued the equipment.
 if ($borrowing->getAdminIssuedId()) {
     $issuedByUser = new User($conn);
     if ($issuedByUser->load($borrowing->getAdminIssuedId())) {
@@ -64,6 +73,7 @@ if ($borrowing->getAdminIssuedId()) {
     }
 }
 
+// Load details of the user who returned the equipment.
 if ($borrowing->getReturnedBy()) {
     $returnedByUser = new User($conn);
     if ($returnedByUser->load($borrowing->getReturnedBy())) {
@@ -74,6 +84,7 @@ if ($borrowing->getReturnedBy()) {
     }
 }
 
+// Handle equipment return request.
 if (isset($_POST['return']) && ($borrowing->getStatus() == 'active' || $borrowing->getStatus() == 'overdue') && 
     $borrowing->getApprovalStatus() == 'approved' && $borrower['user_id'] == $_SESSION['user_id']) {
 
@@ -92,6 +103,7 @@ if (isset($_POST['return']) && ($borrowing->getStatus() == 'active' || $borrowin
     exit();
 }
 
+// Prepare borrowing data for display.
 $borrowing_data = [
     'borrowing_id' => $borrowing->getId(),
     'equipment_id' => $borrowing->getEquipmentId(),

@@ -1,31 +1,37 @@
 <?php
+// Starts a session and includes necessary files for database connection, helpers, and borrowing functionality
 session_start();
 require_once '../db_connection.php';
 require_once '../helpers.php'; 
 require_once '../classes/borrowing/Borrowing.php';
 
+// Redirects the user to the login page if not logged in
 if (!isLoggedIn()) {
     redirectWithMessage("../login.php", "Please log in to continue.");
 }
 
+// Prevents admin users from borrowing equipment
 if ($_SESSION['role'] === 'admin') {
     redirectWithMessage("../dashboard.php", "Admins are not allowed to borrow equipment.");
 }
 
+// Validates the equipment ID passed via GET request
 if (empty($_GET['id']) || !is_numeric($_GET['id'])) {
     redirectWithMessage("../equipment/equipment.php", "Invalid equipment ID.");
 }
 
+// Fetches equipment details based on the provided ID
 $equipment_id = (int)$_GET['id'];
-
 $equipment = fetchEquipmentDetails($conn, $equipment_id);
 if (!$equipment) {
     redirectWithMessage("../equipment/equipment.php", "Equipment not found or not available for borrowing.");
 }
 
+// Handles the borrowing request submitted via POST
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     header('Content-Type: application/json');
     
+    // Sanitizes and validates input data
     $borrow_date = sanitize($_POST['borrow_date']);
     $due_date = sanitize($_POST['due_date']);
     $purpose = sanitize($_POST['purpose']);
@@ -41,6 +47,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit();
     }
     
+    // Creates a new borrowing record
     $borrowing = new Borrowing($conn);
     $borrowing_data = [
         'equipment_id' => $equipment_id,
@@ -60,9 +67,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     exit();
 }
 
-include '../../pages/borrowings/borrow_equipment.html';
-
-function fetchEquipmentDetails($conn, $equipment_id) {    $sql = "SELECT e.*, c.name as category_name 
+// Fetches equipment details from the database
+function fetchEquipmentDetails($conn, $equipment_id) {
+    $sql = "SELECT e.*, c.name as category_name 
             FROM equipment e
             JOIN categories c ON e.category_id = c.category_id
             WHERE e.equipment_id = ? 
@@ -75,4 +82,5 @@ function fetchEquipmentDetails($conn, $equipment_id) {    $sql = "SELECT e.*, c.
     return $result->fetch_assoc();
 }
 
+include '../../pages/borrowings/borrow_equipment.html';
 ?>

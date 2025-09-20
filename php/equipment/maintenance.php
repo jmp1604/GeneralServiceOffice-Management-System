@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../db_connection.php';
 require_once '../borrowings/EquipmentInventoryHook.php';
 
@@ -8,9 +9,11 @@ if (!isLoggedIn() || !isAdmin()) {
     exit();
 }
 
+// Handle quick add functionality for maintenance.
 if (isset($_GET['quick_add']) && is_numeric($_GET['quick_add'])) {
     $equipment_id = (int)$_GET['quick_add'];
 
+    // Check if the equipment exists and fetch its details.
     $check_sql = "SELECT name, status FROM equipment WHERE equipment_id = ?";
     $check_stmt = $conn->prepare($check_sql);
     $check_stmt->bind_param("i", $equipment_id);
@@ -20,6 +23,7 @@ if (isset($_GET['quick_add']) && is_numeric($_GET['quick_add'])) {
     if ($check_result->num_rows > 0) {
         $equipment = $check_result->fetch_assoc();
         
+        // Validate the equipment's current status before adding to maintenance.
         if ($equipment['status'] === 'maintenance') {
             $_SESSION['error'] = "This equipment is already under maintenance!";
         } elseif ($equipment['status'] === 'borrowed') {
@@ -36,6 +40,7 @@ if (isset($_GET['quick_add']) && is_numeric($_GET['quick_add'])) {
     }
 }
 
+// Query to fetch all maintenance records and their associated equipment details.
 $sql = "SELECT 
     m.maintenance_id,
     m.equipment_id,
@@ -63,7 +68,9 @@ $sql = "SELECT
 
 $result = $conn->query($sql);
 
+// Handle POST requests for maintenance operations.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Update an existing maintenance record.
     if (isset($_POST['update_maintenance'])) {
         $maintenance_id = (int)$_POST['maintenance_id'];
         $equipment_id = (int)$_POST['equipment_id'];
@@ -73,26 +80,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $resolved_by = null;
         $cost = null;
         
+        // If the status is completed, set additional fields.
         if ($status === 'completed') {
             $resolved_date = date('Y-m-d');
             $resolved_by = $_SESSION['first_name'] . ' ' . $_SESSION['last_name'];
             $cost = !empty($_POST['cost']) ? (float)$_POST['cost'] : 0;
         }
         
+        // Update the maintenance record in the database.
         $update_sql = "UPDATE maintenance 
-                      SET status = ?, 
-                          notes = ?,
-                          resolved_date = ?,
-                          resolved_by = ?,
-                          cost = ?,
-                          updated_at = NOW()
-                      WHERE maintenance_id = ?";
-                      
+                    SET status = ?, 
+                        notes = ?,
+                        resolved_date = ?,
+                        resolved_by = ?,
+                        cost = ?,
+                        updated_at = NOW()
+                    WHERE maintenance_id = ?"; 
         $update_stmt = $conn->prepare($update_sql);
         $update_stmt->bind_param("ssssdi", $status, $notes, $resolved_date, $resolved_by, $cost, $maintenance_id);
         
         if ($update_stmt->execute()) {            
             if ($status === 'completed') {
+                // Fetch the number of units under maintenance.
                 $details_sql = "SELECT units FROM maintenance WHERE maintenance_id = ?";
                 $details_stmt = $conn->prepare($details_sql);
                 $details_stmt->bind_param("i", $maintenance_id);
@@ -100,6 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $details = $details_stmt->get_result()->fetch_assoc();
                 $maintenance_units = $details['units'];
 
+                // Update the equipment's available quantity.
                 $equipment_update = "UPDATE equipment 
                                     SET available_quantity = available_quantity + ?, 
                                         updated_at = NOW() 
@@ -263,8 +273,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Query to fetch equipment that is not under maintenance or retired.
 $equipment_sql = "SELECT equipment_id, name, equipment_code, available_quantity FROM equipment WHERE status != 'maintenance' AND status != 'retired' ORDER BY name";
 $equipment_result = $conn->query($equipment_sql);
+
 
 include '../../pages/equipment/maintenance.html';
 ?>

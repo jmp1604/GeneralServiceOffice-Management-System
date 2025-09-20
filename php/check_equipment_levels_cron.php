@@ -1,4 +1,7 @@
 <?php
+// This script performs a periodic check of equipment levels to identify critical items.
+// It can be executed via CLI or through a web request with a valid token.
+// Logs are generated for each run, detailing the process and any critical items found.
 
 ob_implicit_flush(true);
 ob_end_flush();
@@ -40,7 +43,7 @@ try {
     
     $itemCount = count($criticalItems);
     logMessage("Check completed. Found $itemCount items with critical levels");
-tite    
+    
     if ($itemCount > 0) {
         logMessage("Critical items:");
         foreach ($criticalItems as $item) {

@@ -10,6 +10,7 @@ if (isset($_SESSION['user_id'])) {
 $error = '';
 $success = '';
 
+// Handle the registration form submission
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $first_name = sanitize($_POST['first_name']);
     $last_name = sanitize($_POST['last_name']);
@@ -22,6 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $university_id = sanitize($_POST['university_id']);
     $program_year_section = ($role === 'student') ? sanitize($_POST['program_year_section']) : '';
     
+    // Validate the input fields
     if ($role === 'student' && empty($program_year_section)) {
         $error = "Program/Year/Section is required for students.";
     } 
@@ -36,6 +38,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else if (strlen($password) < 8) {
         $error = "Password must be at least 8 characters long.";
     } else {
+        // Check if the email is already registered
         $query = "SELECT user_id FROM users WHERE email = ?";
         $stmt = $conn->prepare($query);
         $stmt->bind_param("s", $email);
@@ -45,10 +48,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($result->num_rows > 0) {
             $error = "Email address is already registered. Please use a different email.";
         } else {
+            // Hash the password and insert the new user into the database
             $hashed_password = password_hash($password, PASSWORD_DEFAULT);
 
             $insert_query = "INSERT INTO users (university_id, first_name, last_name, email, password, role, department, phone, program_year_section) 
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $insert_stmt = $conn->prepare($insert_query);
             $insert_stmt->bind_param("sssssssss", $university_id, $first_name, $last_name, $email, $hashed_password, $role, $department, $phone, $program_year_section);
             

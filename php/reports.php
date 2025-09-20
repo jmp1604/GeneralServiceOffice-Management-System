@@ -55,13 +55,12 @@ function getReportStats($conn) {
     $sql_maintenance_cost = "SELECT SUM(cost) as total_cost FROM maintenance";
     $result = $conn->query($sql_maintenance_cost);
     $stats['maintenance_cost'] = $result->fetch_assoc()['total_cost'] ?: 0;
-  
     $sql_popular_equipment = "SELECT e.equipment_id, e.name, COUNT(b.borrowing_id) as borrow_count 
-                              FROM equipment e 
-                              JOIN borrowings b ON e.equipment_id = b.equipment_id 
-                              GROUP BY e.equipment_id 
-                              ORDER BY borrow_count DESC 
-                              LIMIT 5";
+                            FROM equipment e 
+                            JOIN borrowings b ON e.equipment_id = b.equipment_id 
+                            GROUP BY e.equipment_id 
+                            ORDER BY borrow_count DESC 
+                            LIMIT 5";
     $result = $conn->query($sql_popular_equipment);
     
     $stats['popular_equipment'] = [];

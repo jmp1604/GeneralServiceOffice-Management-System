@@ -13,23 +13,23 @@
 
 /* Status Colors */
 .status-available {
-  background-color: rgba(52, 152, 219, 0.15);
-  color: #2980b9;
+  background-color: #e3f2fd;
+  color: #1976d2;
 }
 
 .status-borrowed {
-  background-color: rgba(46, 204, 113, 0.15);
-  color: #27ae60;
+  background-color: #e8f5e9;
+  color: #2e7d32;
 }
 
 .status-partially_borrowed {
-  background-color: rgba(241, 196, 15, 0.15);
-  color: #d68910;
+  background-color: #fff3e0;
+  color: #f57c00;
 }
 
-.status-warning  {
-  color: #d68910;
-  background-color: rgba(241, 196, 15, 0.15);
+.status-warning {
+  background-color: #fff3e0;
+  color: #f57c00;
 }
 
 .status-critical {

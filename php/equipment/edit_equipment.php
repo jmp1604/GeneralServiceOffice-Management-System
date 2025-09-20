@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 require_once '../db_connection.php';
 require_once '../classes/Equipment/Equipment.php';
 
@@ -17,15 +18,17 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
 $equipment_id = (int)$_GET['id'];
 $equipment = new Equipment($conn);
 
+// Load the equipment by ID and check if it exists.
 if (!$equipment->load($equipment_id)) {
     $_SESSION['error'] = "Equipment not found.";
     header("Location: equipment.php");
     exit();
 }
 
-$errors = [];
-$success_message = '';
+$errors = []; 
+$success_message = ''; 
 
+// Fetch equipment data for display.
 $equipment_data = [
     'name' => $equipment->getName(),
     'description' => $equipment->getDescription(),
@@ -39,14 +42,16 @@ $equipment_data = [
     'notes' => $equipment->getNotes()
 ];
 
-extract($equipment_data);
+extract($equipment_data); 
 
+// Initialize borrowing checker for the equipment.
 $borrowChecker = new \Equipment\EquipmentBorrowing($conn, $equipment);
 $borrowed_count = $borrowChecker->getBorrowedCount();
 $available_count = $equipment->getAvailableQuantity();
 $is_fully_borrowed = $borrowChecker->isFullyBorrowed();
 $is_partially_borrowed = $borrowChecker->isBorrowed() && !$is_fully_borrowed;
 
+// Determine the borrowing status message.
 if ($borrowed_count >= $equipment->getQuantity()) {
     $status_message = 'All units are currently borrowed';
     $display_status = 'borrowed';
@@ -56,6 +61,7 @@ if ($borrowed_count >= $equipment->getQuantity()) {
     $status_message = '';
 }
 
+// Handle equipment update request via POST method.
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $updated_data = [
         'name' => sanitize($_POST['name']),
@@ -70,6 +76,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         'notes' => sanitize($_POST['notes'] ?? '')
     ];
     
+    // Validate the acquisition date format.
     if (!empty($updated_data['acquisition_date'])) {
         $date_parts = explode('-', $updated_data['acquisition_date']);
         if (count($date_parts) !== 3 || !checkdate((int)$date_parts[1], (int)$date_parts[2], (int)$date_parts[0])) {
@@ -79,6 +86,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $updated_data['acquisition_date'] = $equipment->getAcquisitionDate();
     }
 
+    // Validate equipment status and quantities.
     if ($is_fully_borrowed && $updated_data['status'] != 'borrowed') {
         $errors[] = "Cannot change status of equipment because all units are currently borrowed.";
         $updated_data['status'] = 'borrowed';
@@ -97,6 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $errors[] = "Available quantity cannot be less than (total quantity - borrowed count) which is $min_available.";
     }
 
+    // Update the equipment if there are no validation errors.
     if (empty($errors)) {
         $result = $equipment->update($updated_data);
         
@@ -125,9 +134,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 }
 
+// Fetch all categories for the dropdown menu.
 $sql_categories = "SELECT * FROM categories ORDER BY name ASC";
 $categories_result = $conn->query($sql_categories);
 
+// Fetch current borrowers if the equipment is borrowed.
 $borrowers = [];
 if ($borrowed_count > 0) {
     $borrowers = $borrowChecker->getCurrentBorrowers();

@@ -6,12 +6,14 @@ class EquipmentManager {
     protected $base;
     protected $borrowing;
     
+    // Constructor to initialize the database connection and base equipment object
     public function __construct($conn, $base) {
         $this->conn = $conn;
         $this->base = $base;
         $this->borrowing = new EquipmentBorrowing($conn, $base);
     }
 
+    // Deletes the equipment and its associated records, ensuring no active borrowings exist
     public function delete() {
         $equipment_id = $this->base->getId();
         
@@ -60,6 +62,7 @@ class EquipmentManager {
     }
     
 
+    // Retrieves the count of active borrowings for a specific equipment
     private function getActiveBorrowingsCount($equipment_id) {
         $sql = "SELECT COUNT(*) as count FROM borrowings 
                 WHERE equipment_id = ? AND status = 'active'";
@@ -73,7 +76,9 @@ class EquipmentManager {
         $result = $stmt->get_result();
         return (int)$result->fetch_assoc()['count'];
     }
-        private function getMaintenanceRecordsCount($equipment_id) {
+
+    // Retrieves the count of maintenance records for a specific equipment that are not completed
+    private function getMaintenanceRecordsCount($equipment_id) {
         $sql = "SELECT COUNT(*) as count FROM maintenance WHERE equipment_id = ? AND status != 'completed'";
         $stmt = $this->conn->prepare($sql);
         if ($stmt === false) {
@@ -86,6 +91,7 @@ class EquipmentManager {
         return (int)$result->fetch_assoc()['count'];
     }
 
+    // Deletes all maintenance records for a specific equipment
     private function deleteMaintenanceRecords($equipment_id) {
         $sql = "DELETE FROM maintenance WHERE equipment_id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -103,6 +109,7 @@ class EquipmentManager {
         return true;
     }
     
+    // Deletes all borrowing records for a specific equipment
     private function deleteAllBorrowingRecords($equipment_id) {
         $sql = "DELETE FROM borrowings WHERE equipment_id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -120,6 +127,7 @@ class EquipmentManager {
         return true;
     }
 
+    // Deletes borrowing history for a specific equipment, excluding active borrowings
     private function deleteBorrowingHistory($equipment_id) {
         $sql = "DELETE FROM borrowings WHERE equipment_id = ? AND status != 'active'";
         $stmt = $this->conn->prepare($sql);
@@ -138,6 +146,7 @@ class EquipmentManager {
     }
     
 
+    // Checks if the equipment can be deleted, returning any issues preventing deletion
     public function canDelete() {
         $equipment_id = $this->base->getId();
         $issues = [];

@@ -1,7 +1,8 @@
 <?php
+// This file defines the `UserValidator` class, which provides validation logic for user data.
+// It ensures that required fields are present, email formats are valid, and passwords meet security requirements.
 
 class UserValidator {
-   
     public static function validateData($data, $check_password = true) {
         $errors = [];
         

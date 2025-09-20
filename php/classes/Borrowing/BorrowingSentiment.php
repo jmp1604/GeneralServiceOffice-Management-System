@@ -5,11 +5,13 @@ class BorrowingSentiment {
     private $conn;
     private $sentimentAnalyzer;
     
+    // Constructor to initialize the database connection and sentiment analyzer
     public function __construct($conn) {
         $this->conn = $conn;
         $this->sentimentAnalyzer = new SentimentAnalysis();
     }
     
+    // Retrieves return notes with sentiment analysis and optional filters for date, condition, and sentiment
     public function getReturnNotesSentiment($limit = null, $dateRange = '', $conditionFilter = '', $sentimentFilter = '') {
         $limitClause = $limit ? "LIMIT " . intval($limit) : "";
         $dateFilter = '';
@@ -81,6 +83,7 @@ class BorrowingSentiment {
         ];
     }
     
+    // Provides a summary of sentiments for return notes, grouped by condition and overall sentiment
     public function getSentimentSummary($dateRange = '') {
         $dateFilter = '';
         if (!empty($dateRange)) {
@@ -145,6 +148,7 @@ class BorrowingSentiment {
         ];
     }
     
+    // Analyzes and returns monthly trends in sentiments for return notes over a specified number of months
     public function getMonthlySentimentTrends($months = 6) {
         $sql = "SELECT 
                 DATE_FORMAT(b.return_date, '%Y-%m') AS month,

@@ -2,6 +2,7 @@
 require_once 'CategoryBase.php';
 
 class CategoryData extends CategoryBase {
+    // Loads category data from the database using the given category ID
     public function load($category_id) {
         $sql = "SELECT * FROM categories WHERE category_id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -21,6 +22,7 @@ class CategoryData extends CategoryBase {
         return true;
     }
     
+    // Checks if a category name already exists in the database, excluding a specific category ID if provided
     protected function nameExists($name, $exclude_id = null) {
         $sql = "SELECT COUNT(*) as count FROM categories WHERE name = ?";
         $params = [$name];
@@ -42,6 +44,7 @@ class CategoryData extends CategoryBase {
         return $result->fetch_assoc()['count'] > 0;
     }
     
+    // Checks if the current category has associated equipment
     protected function hasEquipment() {
         $sql = "SELECT COUNT(*) as count FROM equipment WHERE category_id = ?";
         $stmt = $this->conn->prepare($sql);
@@ -54,6 +57,7 @@ class CategoryData extends CategoryBase {
         return $result->fetch_assoc()['count'] > 0;
     }
 
+    // Retrieves all equipment associated with the current category
     public function getEquipment() {
         $equipment = [];
         $sql = "SELECT * FROM equipment WHERE category_id = ? ORDER BY name ASC";
@@ -72,6 +76,7 @@ class CategoryData extends CategoryBase {
         return $equipment;
     }
     
+    // Retrieves all categories from the database, optionally filtering by a search query
     public static function getAll($conn, $search_query = '') {
         $categories = [];
         $sql = "SELECT c.*, COUNT(e.equipment_id) as equipment_count 

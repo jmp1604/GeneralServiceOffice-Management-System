@@ -1,4 +1,7 @@
 <?php
+// This file defines the `Database` class, which implements a singleton pattern for managing database connections.
+// It provides methods to establish a connection, sanitize input data, and close the connection.
+
 class Database {
     private $servername = "localhost";
     private $username = "root";
@@ -42,7 +45,6 @@ class Database {
     }
 
     private function __clone() {}
- 
     public function __wakeup() {
         throw new Exception("Cannot unserialize a singleton.");
     }

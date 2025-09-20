@@ -3,6 +3,8 @@
 require_once 'BorrowingBase.php';
 
 class BorrowingData extends BorrowingBase {
+    // Retrieves details of the borrower associated with this borrowing record.
+    // Returns an associative array of user details or null if no user is found.
     public function getBorrowerDetails() {
         if (!$this->user_id) {
             return null;
@@ -22,6 +24,8 @@ class BorrowingData extends BorrowingBase {
         return $result->fetch_assoc();
     }
     
+    // Retrieves details of the equipment associated with this borrowing record.
+    // Returns an associative array of equipment details or null if no equipment is found.
     public function getEquipmentDetails() {
         if (!$this->equipment_id) {
             return null;
@@ -43,6 +47,8 @@ class BorrowingData extends BorrowingBase {
         return $result->fetch_assoc();
     }
     
+    // Retrieves all borrowing records from the database based on the provided filters.
+    // Returns an array of borrowing records.
     public static function getAll($conn, $filters = []) {
         $borrowings = [];
         $where_clauses = ["1=1"]; 
@@ -136,14 +142,20 @@ class BorrowingData extends BorrowingBase {
         return $borrowings;
     }
     
+    // Retrieves all borrowing records with a pending approval status.
+    // Returns an array of pending borrowing records.
     public static function getPendingRequests($conn) {
         return self::getAll($conn, ['approval_status' => 'pending']);
     }
     
+    // Retrieves all borrowing records for a specific user based on their user ID.
+    // Returns an array of borrowing records for the user.
     public static function getUserBorrowings($conn, $user_id) {
         return self::getAll($conn, ['user_id' => $user_id]);
     }
     
+    // Retrieves all overdue borrowing records where the due date has passed.
+    // Returns an array of overdue borrowing records.
     public static function getOverdueBorrowings($conn) {
         $overdue_borrowings = [];
         
@@ -170,6 +182,9 @@ class BorrowingData extends BorrowingBase {
         return $overdue_borrowings;
     }
     
+    // Retrieves the borrowing history of a specific equipment based on its ID.
+    // Limits the number of records returned to the specified limit.
+    // Returns an array of borrowing history records.
     public static function getEquipmentBorrowingHistory($conn, $equipment_id, $limit = 10) {
         $history = [];
         

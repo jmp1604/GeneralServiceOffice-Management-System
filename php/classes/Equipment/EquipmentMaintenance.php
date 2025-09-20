@@ -5,11 +5,13 @@ class EquipmentMaintenance {
     protected $conn;
     protected $base;
     
+    // Constructor to initialize the database connection and base equipment object
     public function __construct($conn, $base) {
         $this->conn = $conn;
         $this->base = $base;
     }
 
+    // Retrieves the count of equipment units currently under maintenance
     public function getMaintenanceCount() {
         $sql = "SELECT SUM(maintenance_quantity) as count FROM maintenance 
                 WHERE equipment_id = ? AND status != 'completed'";
@@ -32,108 +34,109 @@ class EquipmentMaintenance {
         return 0;
     }
 
-public function sendToMaintenance($quantity, $issue_description, $notes = '') {
-    // Start transaction
-    $this->conn->begin_transaction();
-    
-    try {
-        if (!is_numeric($quantity) || $quantity <= 0) {
-            return ['success' => false, 'message' => 'Maintenance quantity must be greater than zero!'];
-        }
+    // Sends a specified quantity of equipment units to maintenance with issue details and notes
+    public function sendToMaintenance($quantity, $issue_description, $notes = '') {
+        // Start transaction
+        $this->conn->begin_transaction();
         
-        $equipment_id = $this->base->getId();
-        $available_quantity = $this->base->getData('available_quantity');
-        
-        if ($quantity > $available_quantity) {
-            return ['success' => false, 'message' => 'Cannot send more units to maintenance than are available!'];
-        }
-        
-        // Create maintenance record
-        $maintenance_date = date('Y-m-d');
-        $status = 'pending';
-        
-        $insert_sql = "INSERT INTO maintenance 
-                      (equipment_id, issue_description, maintenance_date, notes, status, maintenance_quantity, created_at, updated_at) 
-                      VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())";
-        $insert_stmt = $this->conn->prepare($insert_sql);
-        
-        if ($insert_stmt === false) {
-            throw new \Exception('Error preparing maintenance insert statement: ' . $this->conn->error);
-        }
-        
-        $insert_stmt->bind_param("issssi", $equipment_id, $issue_description, $maintenance_date, $notes, $status, $quantity);
-        
-        if (!$insert_stmt->execute()) {
-            throw new \Exception('Error creating maintenance record: ' . $insert_stmt->error);
-        }
-        
-        // Get current maintenance count
-        $current_sql = "SELECT COALESCE(SUM(maintenance_quantity), 0) as count 
-                       FROM maintenance 
-                       WHERE equipment_id = ? 
-                       AND status != 'completed'";
-        $current_stmt = $this->conn->prepare($current_sql);
-        
-        if ($current_stmt === false) {
-            throw new \Exception('Error preparing current maintenance count statement: ' . $this->conn->error);
-        }
-        
-        $equipment_id = $this->base->getId();
-        $current_stmt->bind_param("i", $equipment_id);
-        $current_stmt->execute();
-        $result = $current_stmt->get_result();
-        
-        $current_maintenance_count = 0;
-        if ($row = $result->fetch_assoc()) {
-            $current_maintenance_count = (int)($row['count'] ?? 0);
-        }
-        
-        // Update equipment status and available quantity
-        $borrowChecker = new EquipmentBorrowing($this->conn, $this->base);
-        $borrowed_count = $borrowChecker->getBorrowedCount();
-        
-        // Calculate new maintenance count including the one we just inserted
-        $new_maintenance_count = $current_maintenance_count + $quantity;
-        
-        $new_available_quantity = $this->base->getData('quantity') - $borrowed_count - $new_maintenance_count;
-        
-        // Determine new equipment status
-        $new_status = $this->determineStatus($borrowed_count, $new_maintenance_count);
-        
-        // Update equipment table
-        $update_sql = "UPDATE equipment 
-                      SET status = ?, 
-                          available_quantity = ?,
-                          updated_at = NOW() 
-                      WHERE equipment_id = ?";
-        $update_stmt = $this->conn->prepare($update_sql);
-        
-        if ($update_stmt === false) {
-            throw new \Exception('Error preparing equipment update statement: ' . $this->conn->error);
-        }
-        
-        $update_stmt->bind_param("sii", $new_status, $new_available_quantity, $equipment_id);
-        
-        if (!$update_stmt->execute()) {
-            throw new \Exception('Error updating equipment status: ' . $update_stmt->error);
-        }
+        try {
+            if (!is_numeric($quantity) || $quantity <= 0) {
+                return ['success' => false, 'message' => 'Maintenance quantity must be greater than zero!'];
+            }
+            
+            $equipment_id = $this->base->getId();
+            $available_quantity = $this->base->getData('available_quantity');
+            
+            if ($quantity > $available_quantity) {
+                return ['success' => false, 'message' => 'Cannot send more units to maintenance than are available!'];
+            }
+            
+            // Create maintenance record
+            $maintenance_date = date('Y-m-d');
+            $status = 'pending';
+            
+            $insert_sql = "INSERT INTO maintenance 
+                        (equipment_id, issue_description, maintenance_date, notes, status, maintenance_quantity, created_at, updated_at) 
+                        VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())";
+            $insert_stmt = $this->conn->prepare($insert_sql);
+            
+            if ($insert_stmt === false) {
+                throw new \Exception('Error preparing maintenance insert statement: ' . $this->conn->error);
+            }
+            
+            $insert_stmt->bind_param("issssi", $equipment_id, $issue_description, $maintenance_date, $notes, $status, $quantity);
+            
+            if (!$insert_stmt->execute()) {
+                throw new \Exception('Error creating maintenance record: ' . $insert_stmt->error);
+            }
+            
+            // Get current maintenance count
+            $current_sql = "SELECT COALESCE(SUM(maintenance_quantity), 0) as count 
+                        FROM maintenance 
+                        WHERE equipment_id = ? 
+                        AND status != 'completed'";
+            $current_stmt = $this->conn->prepare($current_sql);
+            
+            if ($current_stmt === false) {
+                throw new \Exception('Error preparing current maintenance count statement: ' . $this->conn->error);
+            }
+            
+            $equipment_id = $this->base->getId();
+            $current_stmt->bind_param("i", $equipment_id);
+            $current_stmt->execute();
+            $result = $current_stmt->get_result();
+            
+            $current_maintenance_count = 0;
+            if ($row = $result->fetch_assoc()) {
+                $current_maintenance_count = (int)($row['count'] ?? 0);
+            }
+            
+            // Update equipment status and available quantity
+            $borrowChecker = new EquipmentBorrowing($this->conn, $this->base);
+            $borrowed_count = $borrowChecker->getBorrowedCount();
+            
+            // Calculate new maintenance count including the one we just inserted
+            $new_maintenance_count = $current_maintenance_count + $quantity;
+            $new_available_quantity = $this->base->getData('quantity') - $borrowed_count - $new_maintenance_count;
+            
+            // Determine new equipment status
+            $new_status = $this->determineStatus($borrowed_count, $new_maintenance_count);
+            
+            // Update equipment table
+            $update_sql = "UPDATE equipment 
+                        SET status = ?, 
+                            available_quantity = ?,
+                            updated_at = NOW() 
+                        WHERE equipment_id = ?";
+            $update_stmt = $this->conn->prepare($update_sql);
+            
+            if ($update_stmt === false) {
+                throw new \Exception('Error preparing equipment update statement: ' . $this->conn->error);
+            }
+            
+            $update_stmt->bind_param("sii", $new_status, $new_available_quantity, $equipment_id);
+            
+            if (!$update_stmt->execute()) {
+                throw new \Exception('Error updating equipment status: ' . $update_stmt->error);
+            }
 
-        $this->base->setData([
-            'status' => $new_status,
-            'available_quantity' => $new_available_quantity
-        ]);
-        
-        $this->conn->commit();
-        
-        return ['success' => true, 'message' => 'Equipment sent to maintenance successfully!'];
-        
-    } catch (\Exception $e) {
-        $this->conn->rollback();
-        error_log('Error in sendToMaintenance: ' . $e->getMessage());
-        return ['success' => false, 'message' => $e->getMessage()];
-    }
-}   
+            $this->base->setData([
+                'status' => $new_status,
+                'available_quantity' => $new_available_quantity
+            ]);
+            
+            $this->conn->commit();
+            
+            return ['success' => true, 'message' => 'Equipment sent to maintenance successfully!'];
+            
+        } catch (\Exception $e) {
+            $this->conn->rollback();
+            error_log('Error in sendToMaintenance: ' . $e->getMessage());
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }   
 
+    // Marks a maintenance record as completed, updating the equipment status and available quantity
     public function completeMaintenance($maintenance_id, $cost = 0, $notes = '', $resolved_by = '') {
         // Start transaction
         $this->conn->begin_transaction();
@@ -177,19 +180,18 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
                 $equipment_data = $equipment_result->fetch_assoc();
                 $this->base->setData($equipment_data);
             }
- 
             $resolved_date = date('Y-m-d');
             $resolved_by = !empty($resolved_by) ? $resolved_by : $_SESSION['first_name'] . ' ' . $_SESSION['last_name'];
             $status = 'completed';
             
             $update_sql = "UPDATE maintenance 
-                          SET status = ?, 
-                              notes = CONCAT(IFNULL(notes, ''), '\n', ?),
-                              resolved_date = ?,
-                              resolved_by = ?,
-                              cost = ?,
-                              updated_at = NOW()
-                          WHERE maintenance_id = ?";
+                        SET status = ?, 
+                            notes = CONCAT(IFNULL(notes, ''), '\n', ?),
+                            resolved_date = ?,
+                            resolved_by = ?,
+                            cost = ?,
+                            updated_at = NOW()
+                        WHERE maintenance_id = ?";
             $update_stmt = $this->conn->prepare($update_sql);
             
             if ($update_stmt === false) {
@@ -206,7 +208,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
             $borrowed_count = $borrowChecker->getBorrowedCount();
             
             $maintenance_count_sql = "SELECT SUM(maintenance_quantity) as count FROM maintenance 
-                                     WHERE equipment_id = ? AND status != 'completed' AND maintenance_id != ?";
+                                    WHERE equipment_id = ? AND status != 'completed' AND maintenance_id != ?";
             $maintenance_stmt = $this->conn->prepare($maintenance_count_sql);
             $maintenance_stmt->bind_param("ii", $equipment_id, $maintenance_id);
             $maintenance_stmt->execute();
@@ -219,10 +221,10 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
             $new_status = $this->determineStatus($borrowed_count, $new_maintenance_count);
             
             $update_sql = "UPDATE equipment 
-                          SET status = ?, 
-                              available_quantity = ?, 
-                              updated_at = NOW() 
-                          WHERE equipment_id = ?";
+                        SET status = ?, 
+                            available_quantity = ?, 
+                            updated_at = NOW() 
+                        WHERE equipment_id = ?";
             $update_stmt = $this->conn->prepare($update_sql);
             
             if ($update_stmt === false) {
@@ -251,6 +253,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
         }
     }
 
+    // Deletes a maintenance record and updates the equipment status and available quantity
     public function deleteMaintenance($maintenance_id) {
         $this->conn->begin_transaction();
         
@@ -308,7 +311,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
                 $borrowed_count = $borrowChecker->getBorrowedCount();
 
                 $maintenance_count_sql = "SELECT SUM(maintenance_quantity) as count FROM maintenance 
-                                         WHERE equipment_id = ? AND status != 'completed'";
+                                        WHERE equipment_id = ? AND status != 'completed'";
                 $maintenance_stmt = $this->conn->prepare($maintenance_count_sql);
                 $maintenance_stmt->bind_param("i", $equipment_id);
                 $maintenance_stmt->execute();
@@ -321,10 +324,10 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
                 $new_status = $this->determineStatus($borrowed_count, $new_maintenance_count);
                 
                 $update_sql = "UPDATE equipment 
-                              SET status = ?, 
-                                  available_quantity = ?, 
-                                  updated_at = NOW() 
-                              WHERE equipment_id = ?";
+                            SET status = ?, 
+                                available_quantity = ?, 
+                                updated_at = NOW() 
+                            WHERE equipment_id = ?";
                 $update_stmt = $this->conn->prepare($update_sql);
                 
                 if ($update_stmt === false) {
@@ -336,7 +339,6 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
                 if (!$update_stmt->execute()) {
                     throw new \Exception('Error updating equipment status: ' . $update_stmt->error);
                 }
- 
                 $this->base->setData([
                     'status' => $new_status,
                     'available_quantity' => $new_available_quantity
@@ -354,6 +356,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
         }
     }
     
+    // Retrieves all maintenance records for a specific equipment, ordered by status and date
     public function getMaintenanceRecords($equipment_id = null) {
         if ($equipment_id === null) {
             $equipment_id = $this->base->getId();
@@ -393,6 +396,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
         return $records;
     }
 
+    // Determines the status of the equipment based on borrowed and maintenance counts
     private function determineStatus($borrowed_count, $maintenance_count) {
         $total_quantity = $this->base->getData('quantity');
         
@@ -441,6 +445,7 @@ public function sendToMaintenance($quantity, $issue_description, $notes = '') {
     }
     
 
+    // Retrieves maintenance statistics for a specific equipment, including counts and costs
     public function getMaintenanceStats($equipment_id = null) {
         if ($equipment_id === null) {
             $equipment_id = $this->base->getId();

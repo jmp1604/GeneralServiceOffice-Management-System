@@ -1,4 +1,8 @@
 <?php
+// This file defines the `Equipment` class, which serves as a high-level interface for managing equipment-related operations.
+// It integrates various components such as data handling, status updates, borrowing management, and deletion logic.
+// The class provides methods to load, create, update, delete, and retrieve equipment details, as well as manage borrowing and availability.
+
 require_once 'EquipmentBase.php';
 require_once 'EquipmentData.php';
 require_once 'EquipmentStatus.php';
